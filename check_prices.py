@@ -81,12 +81,12 @@ def aldi(page, want):
     return out
 
 def eia():
-    h = get("https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm")
-    days = [datetime.strptime(d, "%m/%d/%y").date().isoformat() for d in re.findall(r'class="Series5"[^>]*>\s*(\d\d/\d\d/\d\d)', h)]
+    j = json.loads(get("https://www.eia.gov/petroleum/prices/data/12_series/D/PET_PRI_SPT_S1_D.json"))
+    rows = dict(re.findall(r'"(EER_\w+)": \[([^\]]*)\]', json.dumps(j)))
+    days = [datetime.strptime(d, "%m/%d/%y").date().isoformat() for d in j["thead"] if re.fullmatch(r"\d\d/\d\d/\d\d", d)]
     def row(code):
-        m = re.search(r"<tr[^>]*>(?:(?!</tr>).)*?" + code + r".*?</tr>", h, re.S)
-        cells = re.findall(r'class="(?:DataB|Current2)"[^>]*>([^<]*)', m[0]) if m else []
-        return [[d, num(c)] for d, c in zip(days, cells) if num(c) and 0.5 < num(c) < 12]
+        vals = json.loads("[" + rows[code] + "]")[3:]
+        return [[d, num(v)] for d, v in zip(days, vals) if num(v) and 0.5 < num(v) < 12]
     return {"gas": row("EER_EPMRU_PF4_Y35NY_DPG"), "b7": row("EER_EPD2DXL0_PF4_Y35NY_DPG")}
 
 def main(full):
